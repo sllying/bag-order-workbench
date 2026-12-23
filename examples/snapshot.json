@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "syncedAt": "2026-03-01T04:30:00.000Z",
+  "events": [
+    {
+      "eventId": "customer-01",
+      "actorId": "sales",
+      "action": {
+        "type": "customer",
+        "name": "水杉商社示例",
+        "code": "DEMO-SHOP"
+      },
+      "at": "2026-03-01T04:00:00.000Z"
+    },
+    {
+      "eventId": "draft-01",
+      "actorId": "sales",
+      "action": {
+        "type": "draft",
+        "no": "S-EXAMPLE-001",
+        "kind": "sample",
+        "title": "小号托特包",
+        "qty": 1,
+        "customerId": "customer-01",
+        "plannerId": "planner",
+        "delivery": "2026-03-22",
+        "splitDue": "2026-03-03"
+      },
+      "at": "2026-03-01T04:01:00.000Z"
+    },
+    {
+      "eventId": "review-01",
+      "actorId": "sales",
+      "action": {
+        "type": "review",
+        "id": "draft-01",
+        "version": 1,
+        "confirm": true
+      },
+      "at": "2026-03-01T04:02:00.000Z"
+    },
+    {
+      "eventId": "publish-01",
+      "actorId": "sales",
+      "action": {
+        "type": "publish",
+        "id": "draft-01",
+        "version": 2,
+        "confirm": true
+      },
+      "at": "2026-03-01T04:03:00.000Z"
+    },
+    {
+      "eventId": "plan-01",
+      "actorId": "planner",
+      "action": {
+        "type": "plan",
+        "id": "draft-01",
+        "version": 3,
+        "buyerId": "buyer",
+        "producerId": "sample",
+        "materials": [
+          {
+            "name": "棉布",
+            "specs": [
+              "云灰 20cm",
+              "纯白 30cm"
+            ],
+            "due": "2026-03-10",
+            "self": false
+          }
+        ],
+        "lineDue": "2026-03-13",
+        "packDue": "2026-03-17",
+        "shipDue": "2026-03-19"
+      },
+      "at": "2026-03-01T04:04:00.000Z"
+    },
+    {
+      "eventId": "buy-01",
+      "actorId": "buyer",
+      "action": {
+        "type": "advance",
+        "id": "draft-01",
+        "version": 4,
+        "taskId": "m0",
+        "step": "buy"
+      },
+      "at": "2026-03-01T04:05:00.000Z"
+    }
+  ]
+}
