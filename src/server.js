@@ -6,6 +6,7 @@ import { identities } from './auth.js'
 import { openStore } from './store.js'
 import { demoState, demoUsers } from './demo.js'
 import { emptyState, mutate, validateSnapshot, view } from './domain.js'
+import { validateRecords, recordsView, publishedView } from './records.js'
 
 const root = resolve(import.meta.dirname, '..')
 const fail = (status, error) => {
@@ -15,18 +16,25 @@ const fail = (status, error) => {
 function configuration(env) {
   const mode = env.APP_MODE || (env.NODE_ENV === 'production' ? 'production' : 'demo')
   if (
-    !['demo', 'preview', 'production'].includes(mode) ||
-    (env.NODE_ENV === 'production' && mode === 'demo')
+    !['demo', 'local', 'preview', 'production'].includes(mode) ||
+    (env.NODE_ENV === 'production' && ['demo', 'local'].includes(mode))
   ) {
     throw new Error('APP_MODE 不合法或与 NODE_ENV 冲突')
   }
   const demo = mode === 'demo'
+  const local = mode === 'local'
   const preview = mode === 'preview'
   const base = env.APP_BASE_PATH || '/'
   if (!/^\/(?:[A-Za-z0-9_-]+\/)*$/.test(base)) throw new Error('APP_BASE_PATH 必须以 / 开头及结尾')
   const host = env.HOST || '127.0.0.1'
-  const origin = env.APP_ORIGIN || ''
-  if (origin || !demo || !['127.0.0.1', '::1', 'localhost'].includes(host)) {
+  const origin = local ? 'http://127.0.0.1:' + (env.PORT || '3180') : env.APP_ORIGIN || ''
+  if (local) {
+    if (host !== '127.0.0.1' || env.APP_ORIGIN || !env.SNAPSHOT_FILE ||
+        (env.DATA_SOURCE && env.DATA_SOURCE !== 'snapshot') ||
+        (env.ALLOW_WRITES && env.ALLOW_WRITES !== 'false')) {
+      throw new Error('本地验收仅支持 127.0.0.1、独立账号和只读快照')
+    }
+  } else if (origin || !demo || !['127.0.0.1', '::1', 'localhost'].includes(host)) {
     let url
     try {
       url = new URL(origin)
@@ -64,6 +72,7 @@ function configuration(env) {
     if (SNAPSHOT_FILE && ALLOW_WRITES === 'true') throw new Error('SNAPSHOT_FILE 仅限只读')
   }
   return {
+    mode,
     demo,
     base,
     host,
@@ -72,7 +81,7 @@ function configuration(env) {
     snapshot: SNAPSHOT_FILE,
     dir: resolve(DATA_DIR || join(root, 'data')),
     source: mode === 'production' ? (SNAPSHOT_FILE ? 'snapshot' : 'standalone') : mode,
-    readOnly: mode === 'production' && ALLOW_WRITES !== 'true',
+    readOnly: local || (mode === 'production' && ALLOW_WRITES !== 'true'),
   }
 }
 
@@ -140,10 +149,16 @@ export function createApp(env = process.env) {
   function readSnapshot() {
     try {
       const value = JSON.parse(readFileSync(snapshot, 'utf8').replace(/^\uFEFF/, ''))
-      return validateSnapshot(value, users)
+      return value?.version === 2 ? validateRecords(value, users) : validateSnapshot(value, users)
     } catch {
       fail(503, '业务快照不可用，请检查数据同步及人员映射')
     }
+  }
+  function stateFor(user) {
+    const state = snapshot ? readSnapshot() : store.read()
+    if (!readOnly) return view(state, user, users)
+    if (snapshot && state.version === 2) return recordsView(state, user, users)
+    return publishedView(state, user, users)
   }
 
   const server = createServer({ requestTimeout: 30000 }, async (req, res) => {
@@ -159,6 +174,7 @@ export function createApp(env = process.env) {
       "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
     )
     try {
+      if (config.mode === 'local' && 'http://' + req.headers.host !== config.origin) fail(403, '本地入口不匹配')
       const path = req.url.split('?')[0]
       if (base !== '/' && path === base.slice(0, -1) && req.method === 'GET') {
         res.writeHead(308, { Location: base })
@@ -174,10 +190,12 @@ export function createApp(env = process.env) {
           return json({ ok: true })
         }
         if (route === 'api/session') return json(session(auth.identify(token)))
+        if (route === 'api/users') return json(auth.listUsers(token))
         if (route === 'api/state') {
           const user = auth.identify(token)
           if (!user) fail(401, '请重新登录')
-          return json(view(snapshot ? readSnapshot() : store.read(), user, users))
+          if (user.mustChangePassword) fail(403, '请先修改初始口令')
+          return json(stateFor(user))
         }
         const file = files.get(route || 'index.html')
         if (!file) fail(404, '页面不存在')
@@ -195,9 +213,16 @@ export function createApp(env = process.env) {
         res.setHeader('Set-Cookie', auth.logout(token))
         return json(session(null))
       }
+      if (route === 'api/users') return json(await auth.manageUser(token, data))
+      if (route === 'api/password') {
+        const result = await auth.changePassword(token, data)
+        res.setHeader('Set-Cookie', auth.logout(token))
+        return json(result)
+      }
       if (route !== 'api/action') fail(404, '操作不存在')
       const user = auth.identify(token)
       if (!user) fail(401, '请重新登录')
+      if (user.mustChangePassword) fail(403, '请先修改初始口令')
       if (readOnly) fail(403, '当前数据源只读')
       if (
         typeof data.requestId !== 'string' ||

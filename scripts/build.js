@@ -1,6 +1,6 @@
-import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 const files = ['package.json', 'package-lock.json', 'LICENSE']
 for (const dir of ['public', 'src', 'scripts', 'test']) {
@@ -14,9 +14,10 @@ for (const dir of ['public', 'src', 'scripts', 'test']) {
 for (const required of ['public/index.html', 'src/server.js', 'public/app.js', 'public/style.css']) {
   if (!readFileSync(required, 'utf8').trim()) throw new Error(required)
 }
-mkdirSync('dist', { recursive: true })
 for (const path of files) {
-  cpSync(path, join('dist', path))
+  const target = join('dist', path)
+  mkdirSync(dirname(target), { recursive: true })
+  copyFileSync(path, target)
 }
 writeFileSync('dist/manifest.json', JSON.stringify(files, null, 2))
 console.log('构建完成 · dist · ' + files.length + ' 个运行文件')

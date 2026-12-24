@@ -1,0 +1,28 @@
+.access-head, .access-buttons, .order-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.access-head { justify-content: space-between; overflow-wrap: anywhere; }
+.access-user { padding: 14px 0; border-top: 1px solid var(--border); display: grid; gap: 6px; font-size: 13px; }
+.access-user[hidden] { display: none; }
+.access-user .mono { font-size: 12px; }
+.access-user .access-buttons { margin-left: auto; }
+.access-head .muted, #change-password .muted { font-size: 13px; line-height: 1.6; }
+.access-list { overflow-wrap: anywhere; }
+.order-tools a { text-decoration: none; }
+.order-tools .muted { font-size: 12px; }
+.order-tools .notice { width: 100%; }
+.order-more summary { cursor: pointer; list-style: none; display: inline-flex; }
+.order-more summary::-webkit-details-marker { display:none; }
+.order-more[open] .access-buttons { margin-top: 8px; }
+#inspector .batch-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 8px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+#inspector .batch-row small { grid-column: 1 / -1; color: var(--warning); }
+#inspector .batch-row:last-child { border-bottom: 0; }
+#copy-follow-form textarea { resize: vertical; font-size: 14px; line-height: 1.6; }
+.login-card .notice { margin-bottom: 12px; }
+@media (max-width: 440px) {
+  .access-user .access-buttons { margin-left: 0; }
+  .order-tools .btn { min-height: 34px; }
+}

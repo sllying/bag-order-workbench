@@ -3,16 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#14213c">
+  <meta name="color-scheme" content="light dark">
+  <script src="theme.js"></script>
+  <meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191a18" media="(prefers-color-scheme: dark)">
   <title>序单 · 订单工作台</title>
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="plan.css">
+  <link rel="stylesheet" href="access.css">
 </head>
 <body>
-  <div id="app"><div class="blank">正在读取工作台…</div></div>
-  <dialog id="drawer" aria-labelledby="panel-title"></dialog>
-  <div id="toast" role="status" hidden></div>
+  <div id="app"><div class="boot-blank">正在读取工作台…</div></div>
+  <dialog id="drawer" class="modal-sheet" closedby="any" aria-labelledby="panel-title"></dialog>
+  <dialog id="cmdk" class="cmdk-dialog" closedby="any" aria-label="全局快捷命令"></dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
   <script type="module" src="app.js"></script>
 </body>
 </html>

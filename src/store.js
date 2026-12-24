@@ -42,11 +42,25 @@ export function openStore(file, mode, initial) {
           PRAGMA user_version=1;
         `)
         db.prepare('INSERT INTO workspace VALUES (1,?,?)').run(mode, JSON.stringify(initial()))
-      } else if (version !== 1) {
+      } else if (version !== 1 && version !== 2) {
         throw new Error('数据库版本不兼容，请核对代码版本和备份')
       }
       if (db.prepare('SELECT mode FROM workspace WHERE id=1').get()?.mode !== mode) {
         throw new Error('数据目录与运行模式不符')
+      }
+      if (version < 2 && ['local', 'snapshot', 'standalone'].includes(mode)) {
+        db.exec(`
+          CREATE TABLE accounts (
+            id TEXT PRIMARY KEY, source TEXT NOT NULL CHECK(source IN ('file','managed')),
+            name TEXT, role TEXT, enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)),
+            password_hash TEXT, file_hash TEXT, must_change INTEGER NOT NULL DEFAULT 0 CHECK(must_change IN (0,1)),
+            CHECK(source='file' OR (name IS NOT NULL AND role IS NOT NULL AND password_hash IS NOT NULL))
+          );
+          CREATE TABLE account_events (
+            at TEXT NOT NULL, actor TEXT NOT NULL, target TEXT NOT NULL, operation TEXT NOT NULL
+          );
+          PRAGMA user_version=2;
+        `)
       }
     })
   } catch (error) {
@@ -65,6 +79,39 @@ export function openStore(file, mode, initial) {
 
   return {
     read,
+    // Reserve identity keys even after a file account is removed. An order's
+    // historical owner must never be reassigned by creating a new login.
+    accountRows(fileRefs) {
+      return transaction(() => {
+        const reserve = db.prepare("INSERT INTO accounts(id,source) VALUES (?,'file') ON CONFLICT(id) DO NOTHING")
+        const clearOverride = db.prepare(`UPDATE accounts SET password_hash=NULL,file_hash=NULL,must_change=0
+          WHERE id=? AND source='file' AND file_hash IS NOT NULL AND file_hash<>?`)
+        for (const [id, fingerprint] of fileRefs) {
+          reserve.run(id)
+          clearOverride.run(id, fingerprint)
+        }
+        const rows = db.prepare('SELECT * FROM accounts').all()
+        if (rows.some((row) => row.source === 'managed' && fileRefs.has(row.id))) {
+          throw new Error('USERS_FILE 与已创建账号的标识重复')
+        }
+        return rows
+      })
+    },
+    saveAccount(actor, operation, account) {
+      const { id, name, role, enabled, passwordHash, fileHash, mustChangePassword } = account
+      transaction(() => {
+        if (operation === 'create') {
+          db.prepare(`INSERT INTO accounts(id,source,name,role,password_hash,must_change)
+            VALUES (?,'managed',?,?,?,1)`).run(id, name, role, passwordHash)
+        } else {
+          const result = db.prepare(`UPDATE accounts SET enabled=?,password_hash=?,file_hash=?,must_change=?
+            WHERE id=?`).run(Number(enabled), passwordHash ?? null, fileHash ?? null, Number(mustChangePassword), id)
+          if (!result.changes) throw new Error('账号记录不存在')
+        }
+        db.prepare('DELETE FROM sessions WHERE actor=?').run(id)
+        db.prepare('INSERT INTO account_events VALUES (?,?,?,?)').run(new Date().toISOString(), actor, id, operation)
+      })
+    },
     change(actor, action, apply) {
       return transaction(() => {
         const key = [actor, action.requestId]

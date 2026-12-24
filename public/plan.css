@@ -1,7 +1,9 @@
+/* 拆料与排期编辑器 — 对齐 Paperclip 中性纸感与深浅模式 */
+
 .plan-editor {
-  color: #172942;
+  color: var(--fg);
   line-height: 1.5;
-  font-size: 14px;
+  font-size: 13.5px;
   text-align: left;
   min-width: 0;
   container-type: inline-size;
@@ -10,87 +12,108 @@
   display: none !important;
 }
 .plan-summary {
-  padding: 14px 16px;
-  color: #254494;
-  background: #f0f5ff;
-  border: 1px solid #dfe8ff;
-  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--sidebar);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 8px 14px;
 }
 .plan-summary > div:first-child {
-  flex: 1 1 126px;
+  flex: 1 1 140px;
   overflow-wrap: anywhere;
 }
 .plan-summary small {
-  color: #566d9e;
-  font-weight: 500;
-  font-size: 12px;
+  display: block;
+  color: var(--muted-fg);
+  font-size: 11.5px;
 }
 .plan-summary b {
   display: block;
-  font-size: 15px;
+  font-size: 14.5px;
   margin-top: 2px;
   font-variant-numeric: tabular-nums;
 }
 .plan-section {
   margin: 0;
-  padding: 20px 0;
-  border-bottom: 1px solid #e4e9f2;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border);
 }
 .plan-heading {
   display: flex;
   align-items: center;
-  gap: 9px;
-  margin: 0 0 14px;
-  font-size: 15px;
-  font-weight: 700;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 640;
 }
 .plan-heading span {
-  color: #315ae8;
-  background: #edf2ff;
-  font-weight: 700;
-  border-radius: 6px;
-  line-height: 24px;
-  min-width: 26px;
+  font-family: var(--font-mono);
+  color: var(--accent);
+  background: var(--accent-surface);
+  font-weight: 650;
+  border-radius: 5px;
+  line-height: 22px;
+  min-width: 24px;
   text-align: center;
-  font-size: 12px;
+  font-size: 11.5px;
 }
 .plan-heading small,
 .plan-note {
-  color: #62728b;
+  color: var(--muted-fg);
   font-size: 12px;
   font-weight: 400;
 }
 .plan-note {
-  margin: -5px 0 12px;
+  margin: -4px 0 10px;
+}
+.plan-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.plan-chip {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--fg-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.plan-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-surface);
+  color: var(--accent);
 }
 .plan-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(172px, 42%)), 1fr));
-  gap: 12px 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(168px, 42%)), 1fr));
+  gap: 10px 12px;
   min-width: 0;
 }
 .plan-editor .plan-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: #41526b;
+  font-size: 12.5px;
+  font-weight: 520;
+  color: var(--fg-secondary);
   margin: 0;
 }
 .plan-editor :is(input:not([type='checkbox']), select, textarea) {
   min-width: 0;
   max-width: 100%;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 400;
-  color: #172942;
-  box-sizing: border-box;
+  color: var(--fg);
   margin: 0;
 }
 .plan-editor input[type='date'] {
@@ -101,31 +124,25 @@
   text-align: left;
 }
 .plan-editor textarea {
-  min-height: 70px;
+  min-height: 62px;
   line-height: 1.5;
   resize: vertical;
 }
 .plan-editor .plan-check {
-  display: flex;
+  display: inline-flex;
   flex-direction: row;
   align-items: center;
   width: fit-content;
   gap: 6px;
   line-height: 20px;
   margin: 0;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 520;
   cursor: pointer;
-  color: #425572;
-}
-.plan-check input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: #315ae8;
+  color: var(--fg-secondary);
 }
 .plan-check:has(input:checked) {
-  color: #315ae8;
+  color: var(--accent);
 }
 .plan-inspection {
   min-width: 0;
@@ -135,10 +152,11 @@
   margin-top: 6px;
 }
 .plan-skip {
-  background: #f5f7fb;
-  border-radius: 8px;
-  color: #62728b;
-  line-height: 40px;
+  background: var(--sidebar);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--muted-fg);
+  line-height: 34px;
   padding: 0 10px;
   font-size: 12px;
 }
@@ -153,72 +171,66 @@
 .plan-material {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: 10px;
 }
 .plan-material {
-  background: #f8faff;
-  padding: 10px 14px 14px;
-  border-radius: 12px;
-  border: 1px solid #e4e9f2;
+  background: var(--surface-subtle);
+  padding: 10px 12px 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
 }
 .plan-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 12px;
-  min-height: 32px;
+  min-height: 28px;
 }
 .plan-index {
   margin-right: auto;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted-fg);
 }
 .plan-editor .plan-remove {
-  color: #a53d33;
-  font-size: 13px;
-  padding: 6px 4px;
-  line-height: 20px;
-}
-.plan-editor .plan-add {
-  background: #fff;
-  color: #315ae8;
-  border-radius: 8px;
-  border: 1px dashed #9ab2fa;
-  margin-top: 10px;
-  width: 100%;
-  min-height: 42px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.plan-editor .plan-add:enabled:hover {
-  background: #f3f6ff;
-  border-color: #315ae8;
-}
-.plan-editor .plan-add:disabled {
-  color: #62728b;
-  border-color: #cad3e2;
-  cursor: default;
+  color: var(--danger);
+  font-size: 12.5px;
+  padding: 4px 6px;
 }
 .plan-editor .plan-remove:hover {
   text-decoration: underline;
 }
+.plan-editor .plan-add {
+  background: var(--bg);
+  color: var(--accent);
+  border-radius: var(--radius-md);
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--border));
+  margin-top: 10px;
+  width: 100%;
+  min-height: 38px;
+  font-size: 13px;
+  font-weight: 560;
+}
+.plan-editor .plan-add:enabled:hover {
+  background: var(--accent-surface);
+  border-color: var(--accent);
+}
+.plan-editor .plan-add:disabled {
+  color: var(--muted-fg);
+  border-color: var(--border);
+  cursor: default;
+}
 .plan-logo {
-  margin-top: 12px;
+  margin-top: 10px;
 }
 .plan-editor .plan-submit {
   width: 100%;
-  margin-top: 18px;
-  min-height: 44px;
+  margin-top: 16px;
+  height: 40px;
 }
 @container (max-width: 365px) {
   .plan-material {
-    padding: 8px 10px 12px;
-  }
-  .plan-row {
-    gap: 4px 6px;
-  }
-  .plan-check {
-    min-height: 32px;
+    padding: 8px 10px 10px;
   }
   .plan-editor :is(input:not([type='checkbox']), select, textarea) {
     font-size: 16px;

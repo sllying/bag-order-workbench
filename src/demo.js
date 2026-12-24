@@ -30,6 +30,15 @@ export function demoState() {
   customers.forEach((name, i) =>
     run(i % 2 ? 'sales2' : 'sales', { type: 'customer', name, code: 'CX-10' + i }, -30),
   )
+  const vendors = [
+    ['刺绣', '绣艺工坊', '李师傅 · 外协群', 3, '擅长精细文字与多色刺绣'],
+    ['丝网印', '印迹丝印', '赵厂长 · 外协群', 2, '棉帆布与尼龙丝印'],
+    ['压印', '精工压花', '陈师傅 · 外协群', 3, '皮标热压与五金刻字'],
+    ['数码印', '彩印工坊', '周工 · 外协群', 4, '满版彩色数码直喷'],
+  ]
+  vendors.forEach(([craft, name, contact, leadDays, note]) =>
+    run('planner', { type: 'vendor', craft, name, contact, leadDays, note }, -25),
+  )
   const rows = [
     // kind, design, customer index, current task, deadline, published, issue
     ['bulk', '轻旅双肩包', 0, 'm0', -2, -7, '主料补货延期'],
@@ -100,7 +109,18 @@ export function demoState() {
     }
     const t = current(o)[0]
     if (problem) doIt(t.ownerId, 'issue', { taskId: t.id, message: problem }, 0)
+    if (kind === 'bulk' && ['line', 'pack', 'inspect', 'ship'].includes(target)) {
+      const doneQty = target === 'line' ? Math.round(o.qty * 0.45) : o.qty
+      doIt('workshop', 'daily_log', { date: date(-1), qty: Math.round(doneQty * 0.6), note: '裁剪与前片车缝完成' }, -1)
+      doIt('workshop', 'daily_log', { date: date(0), qty: doneQty - Math.round(doneQty * 0.6), note: target === 'line' ? '主袋装配中' : '整单完工入库待包装' }, 0)
+    }
   })
   state.orders.reverse()
+  const firstOrder = state.orders[0]
+  run('director', { type: 'memo', title: '核对轻旅双肩包主料补货新交期', dueDate: date(0), dueTime: '10:00', orderId: firstOrder?.id, note: '确认供应商发货单号' }, 0)
+  run('director', { type: 'memo', title: '确认本周新样包色卡寄出清单', dueDate: date(0), dueTime: '14:30', note: '核对收件地址与快递单' }, 0)
+  run('director', { type: 'memo', title: '安排次日早会跟进大货包装与验货节奏', dueDate: date(1), dueTime: '09:00', note: '' }, 0)
+  run('buyer', { type: 'suggest', category: '提醒规则', content: '临期前三天如果材料还没下单，希望每天上午集中提示一次，避免漏看。' }, -1)
+  run('planner', { type: 'suggest', category: '拆单卡片', content: '同一种织带有多尺寸时，排期只填一个截止日，但打印料单保留全部明细。' }, -2)
   return state
 }

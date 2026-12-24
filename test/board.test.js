@@ -5,7 +5,7 @@ import { demoUsers, demoState } from '../src/demo.js'
 import { view, validateSnapshot } from '../src/domain.js'
 import { followUp } from '../src/rules.js'
 import { mainPage, results, defaults } from '../public/board.js'
-import { detail, loginForm, accountForm } from '../public/panels.js'
+import { detail, loginForm, accountForm, buildPrintSheet, buildBriefText } from '../public/panels.js'
 import { layoutBrief } from '../public/brief.js'
 
 const state = demoState()
@@ -78,4 +78,18 @@ test('并行节点组合筛选使用同一个责任人、日期和提醒目标',
   assert.match(list({ role: 'planner', issue: 'late' }), new RegExp('data-task="' + planner.id + '"'))
   assert.match(list({ metric: 'today' }), new RegExp('data-task="' + buyer.id + '"'))
   assert.doesNotMatch(list({ metric: 'today' }), /逾期/)
+})
+
+test('多视图渲染（总览、看板、排期、物料、备忘、外协、团队）与打印表格安全转义', () => {
+  const f = defaults()
+  assert.match(results(data, session, 'overview', f), /各环节订单分布/)
+  assert.match(results(data, session, 'board', { ...f, view: 'kanban' }), /kanban-board/)
+  assert.match(results(data, session, 'board', { ...f, view: 'timeline' }), /timeline-table/)
+  assert.match(results(data, session, 'materials', f), /data-table/)
+  assert.match(results(data, session, 'memos', f), /建立任务/)
+  assert.match(results(data, session, 'vendors', f), /Logo 工艺与外协名录/)
+  assert.match(results(data, session, 'team', f), /流程改进建议箱/)
+  const xssOrder = { ...data.orders[0], title: '<script>alert(1)</script>' }
+  assert.doesNotMatch(buildPrintSheet(xssOrder, 'materials'), /<script>/)
+  assert.match(buildBriefText(data, 'all'), /未自动推送/)
 })

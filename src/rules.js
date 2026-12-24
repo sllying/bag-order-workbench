@@ -52,18 +52,54 @@ export function person(users, id, role) {
 export function requirements(a) {
   const split = a.kind === 'sample' ? null : (a.split ?? null)
   const batches = a.kind === 'sample' ? [] : (a.batches ?? [])
+  const batchDetails = a.kind === 'sample' ? [] : (a.batchDetails ?? [])
   check(split === null || typeof split === 'boolean', '请选择是否分批')
   check(Array.isArray(batches) && batches.length <= 30, '最多支持 30 批交货')
   check(split === true || !batches.length, '非分批交货请清空分批日期')
+  check(Array.isArray(batchDetails) && batchDetails.length <= 30, '批次明细最多支持 30 批')
+  const normalizedBatches = batches.map((value) => (value === '' ? '' : date(value)))
+  const normalizedDetails =
+    split === true && batchDetails.length
+      ? batchDetails.map((item, idx) => {
+          check(item && typeof item === 'object', '请检查批次明细')
+          const qty = item.qty === '' || item.qty == null ? null : Number(item.qty)
+          if (qty !== null) check(Number.isSafeInteger(qty) && qty > 0 && qty <= 1e9, '请填写有效的批次数量')
+          const paymentStatus = field(item.paymentStatus || '', 16, false)
+          if (paymentStatus) {
+            check(['待收款', '已放行', '先发后付', '待定'].includes(paymentStatus), '批次尾款状态无效')
+          }
+          return {
+            date: normalizedBatches[idx] || (item.date ? date(item.date) : ''),
+            qty,
+            paymentStatus,
+          }
+        })
+      : []
   return {
+    category: field(a.category || '', 24, false),
     color: field(a.color, 80, false),
     material: field(a.material, 80, false),
     size: field(a.size, 80, false),
     logoRequest: field(a.logoRequest, 80, false),
     payment: a.kind === 'sample' ? '' : field(a.payment, 12, false),
     split,
-    batches: batches.map((value) => (value === '' ? '' : date(value))),
+    batches: normalizedBatches,
+    batchDetails: normalizedDetails,
   }
+}
+
+export function inferCategory(title, explicit = '') {
+  if (explicit) return explicit
+  const text = String(title || '')
+  if (/双肩|背包/.test(text)) return '双肩包'
+  if (/化妆/.test(text)) return '化妆包'
+  if (/托特|通勤/.test(text)) return '托特包'
+  if (/旅行|健身/.test(text)) return '旅行袋'
+  if (/斜挎|半月|挎包|信使|邮差|腰包/.test(text)) return '斜挎包'
+  if (/手提|云朵|帆布|购物/.test(text)) return '手提袋'
+  if (/水桶/.test(text)) return '水桶包'
+  if (/收纳|抽绳/.test(text)) return '收纳袋'
+  return '其他包袋'
 }
 
 export function verifyBulk(o, today) {
@@ -144,9 +180,9 @@ export function current(o) {
 // Follow-up dates are hints for people. They never dispatch a message.
 export function followUp(o, active, today) {
   if (!active.length) return ''
-  if (active.some((t) => t.problem || t.due < today)) return '异常跟进'
+  if (active.some((t) => t.problem || (t.due && t.due < today))) return '异常跟进'
   if (active.some((t) => t.due === today)) return '今日截止'
-  const start = o.tasks[0].doneAt
+  const start = o.tasks.find((t) => t.id === 'split' || !t.id)?.doneAt
   if (!start) return ''
   const age = (Date.parse(today) - Date.parse(day(start))) / 86400000
   if (age < 0) return ''

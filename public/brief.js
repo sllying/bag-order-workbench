@@ -1,20 +1,44 @@
+import { scopeLine } from './outputs.js'
+
 // All counts and rows come from the same server-authorized list of published orders.
 const width = 360,
   scale = 3,
   top = 170,
   bottom = 52,
   maxHeight = 730
-const navy = '#172942',
-  blue = '#315ae8',
-  teal = '#007b73',
-  orange = '#b8470d'
-const muted = '#55667e',
-  line = '#e6ecf5'
-const types = [
-  { kind: 'sample', label: '样品', color: blue },
-  { kind: 'bulk', label: '大货', color: teal },
-]
-const family = 'system-ui, "PingFang SC", "Microsoft YaHei", sans-serif'
+
+const palettes = {
+  light: {
+    canvas: '#f6f6f3',
+    header: '#21221f',
+    card: '#ffffff',
+    ink: '#21221f',
+    muted: '#686a63',
+    line: '#e6e6df',
+    sample: '#2563eb',
+    bulk: '#25684d',
+    orange: '#b62f38',
+    orangeBg: '#ffedec',
+    headerMuted: '#b9bbb4',
+    accentBar: '#60a5fa',
+  },
+  dark: {
+    canvas: '#191a18',
+    header: '#111210',
+    card: '#242522',
+    ink: '#ecece7',
+    muted: '#9c9e96',
+    line: '#363833',
+    sample: '#60a5fa',
+    bulk: '#94deb6',
+    orange: '#ff9b96',
+    orangeBg: '#462827',
+    headerMuted: '#9c9e96',
+    accentBar: '#60a5fa',
+  },
+}
+
+const family = '"Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif'
 const font = (size, weight = 500) => `${weight} ${size}px ${family}`
 const clean = (value) =>
   typeof value === 'string'
@@ -44,14 +68,19 @@ function lines(text, fits, limit = Infinity) {
 }
 
 // Measure before pagination so an order number stays intact with its status.
-export function layoutBrief({ today, orders }, measure) {
+export function layoutBrief({ today, orders, scope, syncedAt }, measure) {
   const fit = (space, size, weight) => (value) => measure(value, size, weight) <= space
   const short = (value, space, size, weight) => lines(clean(value), fit(space, size, weight), 1)[0] || ''
+  const types = [
+    { kind: 'sample', label: '样品', color: palettes.light.sample },
+    { kind: 'bulk', label: '大货', color: palettes.light.bulk },
+  ]
   const groups = types.map((type) => {
-    const records = orders.filter((o) => o.kind === type.kind && clean(o.publishedDay))
+    const records = orders.filter((o) => o.kind === type.kind &&
+      (o.status === 'published' || (!o.status && clean(o.publishedDay))))
     const rows = records.map((o) => {
       const no = lines(clean(o.no) || '—', fit(218, 15, 700))
-      const issue = lines(clean(o.issue), fit(280, 12, 600), 2)
+      const issue = lines([clean(o.issue), clean(o.batchRisk)].filter(Boolean).join('；'), fit(280, 12, 600), 2)
       return {
         no,
         issue,
@@ -67,7 +96,7 @@ export function layoutBrief({ today, orders }, measure) {
       ...type,
       rows,
       count: rows.length,
-      added: records.filter((o) => o.publishedDay === today).length,
+      added: records.every(o => o.publishedDay) ? records.filter((o) => o.publishedDay === today).length : null,
     }
   })
   const abnormal = groups.reduce((n, group) => n + group.rows.filter((r) => r.issue.length).length, 0)
@@ -91,10 +120,11 @@ export function layoutBrief({ today, orders }, measure) {
       page.height += height
     }
   }
-  return { today, groups, abnormal, pages }
+  return { today, groups, abnormal, pages, caption: scopeLine({ syncedAt }, scope) }
 }
 
-function draw(canvas, report, page, index) {
+function draw(canvas, report, page, index, theme = 'light') {
+  const pal = palettes[theme] || palettes.light
   canvas.width = width * scale
   canvas.height = page.height * scale
   canvas.setAttribute('role', 'img')
@@ -118,62 +148,66 @@ function draw(canvas, report, page, index) {
     else ctx.rect(x, y, w, h)
     ctx.fill()
   }
-  box(0, 0, width, page.height, '#f1f5fb')
-  box(0, 0, width, 107, navy)
-  for (let i = 0; i < 3; i++) box(19, 20 + i * 7, 18 - 4 * i, 4, '#93b4ff', 2)
-  text('序单', 44, 29, 15, '#fff', 700)
-  box(87, 22, 1, 14, '#6d7f9b')
-  text('每日简报', 100, 29, 17, '#fff', 700)
-  text(report.today.replaceAll('-', '.'), 341, 29, 13, '#d4e0ff', 600, 'right')
-  box(14, 58, 332, 100, '#fff', 12)
-  report.groups.forEach(({ label, count, added, color }, i) => {
+  box(0, 0, width, page.height, pal.canvas)
+  box(0, 0, width, 107, pal.header)
+  for (let i = 0; i < 3; i++) box(19, 20 + i * 7, 18 - 4 * i, 3.5, pal.accentBar, 2)
+  text('序单', 44, 29, 15, '#f6f6f3', 700)
+  box(87, 22, 1, 14, '#52544e')
+  text('每日简报', 100, 29, 16, '#f6f6f3', 650)
+  text(report.today.replaceAll('-', '.'), 341, 29, 13, pal.headerMuted, 600, 'right')
+  box(14, 58, 332, 100, pal.card, 12)
+  report.groups.forEach(({ kind, label, count, added }, i) => {
+    const color = kind === 'sample' ? pal.sample : pal.bulk
     const x = 30 + i * 111
-    text(label + '单量', x, 78, 12, muted)
-    text(count, x, 107, 27, color, 750, 'left', 90)
-    text('今日 +' + added, x, 136, 12, color, 600, 'left', 90)
-    box(x + 94, 76, 1, 64, line)
+    text(label + '单量', x, 78, 12, pal.muted)
+    text(count, x, 107, 27, color, 700, 'left', 90)
+    if (added != null) text('今日 +' + added, x, 136, 12, color, 600, 'left', 90)
+    box(x + 94, 76, 1, 64, pal.line)
   })
-  text('异常订单', 252, 78, 12, muted)
-  text(report.abnormal, 252, 107, 27, report.abnormal ? orange : navy, 750, 'left', 80)
-  text(report.abnormal ? '优先跟进' : '暂无异常', 252, 136, 12, muted)
+  text('需关注', 252, 78, 12, pal.muted)
+  text(report.abnormal, 252, 107, 27, report.abnormal ? pal.orange : pal.ink, 700, 'left', 80)
+  text(report.abnormal ? '优先跟进' : '暂无异常', 252, 136, 12, pal.muted)
 
   let y = top
   for (const section of page.sections) {
-    box(18, y + 10, 4, 17, section.color, 2)
-    text(section.label, 31, y + 19, 15, navy, 700)
-    text('共 ' + section.count + ' 单', 340, y + 19, 12, muted, 500, 'right')
+    const secColor = section.kind === 'sample' ? pal.sample : pal.bulk
+    box(18, y + 10, 4, 17, secColor, 2)
+    text(section.label, 31, y + 19, 15, pal.ink, 680)
+    text('共 ' + section.count + ' 单', 340, y + 19, 12, pal.muted, 500, 'right')
     y += 38
     if (!section.rows.length) {
-      box(14, y, 332, 47, '#fff', 10)
-      text('暂无已发布订单', 180, y + 23, 13, muted, 500, 'center')
+      box(14, y, 332, 47, pal.card, 10)
+      text('暂无已发布订单', 180, y + 23, 13, pal.muted, 500, 'center')
       y += 47
     }
     for (const row of section.rows) {
-      box(14, y, 332, row.height - 4, '#fff', 10)
-      row.no.forEach((value, i) => text(value, 28, y + 18 + i * 20, 15, navy, 700))
-      text(row.due, 332, y + 18, 12, muted, 500, 'right')
-      const status = y + 20 * row.no.length + 19
-      text(row.stage, 28, status, 13, section.color, 700)
-      text(row.owner, 139, status, 12, navy)
-      text(row.title, 332, status, 12, muted, 500, 'right')
+      box(14, y, 332, row.height - 4, pal.card, 10)
+      row.no.forEach((value, i) => text(value, 28, y + 18 + i * 20, 15, pal.ink, 680))
+      text(row.due, 332, y + 18, 12, pal.muted, 500, 'right')
+      const st = y + 20 * row.no.length + 19
+      text(row.stage, 28, st, 13, secColor, 650)
+      text(row.owner, 139, st, 12, pal.ink)
+      text(row.title, 332, st, 12, pal.muted, 500, 'right')
       if (row.issue.length) {
-        box(25, status + 13, 310, row.issue.length * 17 + 7, '#fff1e5', 6)
-        box(33, status + 22, 6, 6, orange, 3)
-        row.issue.forEach((value, i) => text(value, 46, status + 25 + i * 17, 12, orange, 600))
+        box(25, st + 13, 310, row.issue.length * 17 + 7, pal.orangeBg, 6)
+        box(33, st + 22, 6, 6, pal.orange, 3)
+        row.issue.forEach((value, i) => text(value, 46, st + 25 + i * 17, 12, pal.orange, 600))
       }
       y += row.height
     }
   }
-  text('可见已发布订单 · 增量为当日新发布', 18, y + 24, 11, muted)
-  text(`${index + 1} / ${report.pages.length}`, 342, y + 24, 12, muted, 600, 'right')
+  text(report.caption, 18, y + 24, 11, pal.muted, 500, 'left', 260)
+  text(`${index + 1} / ${report.pages.length}`, 342, y + 24, 12, pal.muted, 600, 'right')
   return canvas
 }
 
-export function makeBrief(input) {
+export function makeBrief(input, options = {}) {
   const ctx = document.createElement('canvas').getContext('2d')
   const report = layoutBrief(input, (value, size, weight) => {
     ctx.font = font(size, weight)
     return ctx.measureText(value).width
   })
-  return report.pages.map((page, index) => draw(document.createElement('canvas'), report, page, index))
+  return report.pages.map((page, index) =>
+    draw(document.createElement('canvas'), report, page, index, options.theme || 'light'),
+  )
 }

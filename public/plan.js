@@ -11,10 +11,19 @@ const escape = (value) =>
       })[char],
   )
 
+const PRESET_MATERIALS = ['主面料', '里布', '手提织带', '金属拉链', '五金扣件', '包边带', '填充棉']
+const DEFAULT_CRAFTS = [
+  ['刺绣', '绣艺工坊'],
+  ['丝网印', '印迹丝印'],
+  ['压印', '精工压花'],
+  ['数码印', '彩印工坊'],
+  ['热转印', ''],
+]
+
 function personSelect(people, role, name, label) {
-  const options = people
-    .filter((p) => p.role === role)
-    .map((p) => `<option value="${escape(p.id)}">${escape(p.name)}</option>`)
+  const list = people.filter((p) => p.role === role)
+  const options = list
+    .map((p, idx) => `<option value="${escape(p.id)}" ${list.length === 1 && idx === 0 ? 'selected' : ''}>${escape(p.name)}</option>`)
     .join('')
   return `<label class="plan-field">${label}
     <select name="${name}" required>
@@ -28,7 +37,7 @@ function dateInput(name, label, delivery, disabled = false) {
   </label>`
 }
 
-function material(delivery) {
+function material(delivery, name = '', specs = '') {
   return `<div class="plan-material">
     <div class="plan-row">
       <b class="plan-index"></b>
@@ -37,23 +46,26 @@ function material(delivery) {
     </div>
     <div class="plan-grid">
       <label class="plan-field">材料名称
-        <input name="materialName" required maxlength="40" placeholder="如 手提织带">
+        <input name="materialName" required maxlength="40" value="${escape(name)}" placeholder="如 手提织带">
       </label>
       ${dateInput('materialDue', '到料截止', delivery)}
     </div>
     <label class="plan-field">规格明细
-      <textarea name="specs" rows="2" required placeholder="每行一种规格，如 黑色 25 mm&#10;米白色 30 mm"></textarea>
+      <textarea name="specs" rows="2" required placeholder="每行一种规格，如 黑色 25 mm&#10;米白色 30 mm">${escape(specs)}</textarea>
     </label>
   </div>`
 }
 
-export function planForm(order, people) {
+export function planForm(order, people, vendors = []) {
   const sample = order.kind === 'sample'
   const delivery = order.delivery
+  const craftPairs = vendors.length
+    ? vendors.map((v) => [v.craft, v.name])
+    : DEFAULT_CRAFTS
   return `<div class="plan-editor" data-delivery="${escape(delivery)}" data-kind="${sample ? 'sample' : 'bulk'}">
     <div class="plan-summary">
-      <div><small>${sample ? '样品' : '大货'} · ${escape(order.no)}</small><b>${escape(order.title)}</b></div>
-      <div><small>交货日</small><b>${escape(delivery)}</b></div>
+      <div><small>${sample ? '样品' : '大货'} · ${escape(order.no)}${order.round > 1 ? ' · 第 ' + order.round + ' 轮' : ''}</small><b>${escape(order.title)}</b></div>
+      <div><small>客户交货日</small><b class="mono">${escape(delivery)}</b></div>
     </div>
     <section class="plan-section">
       <h3 class="plan-heading"><span>01</span>分派负责人</h3>
@@ -63,12 +75,13 @@ export function planForm(order, people) {
       </div>
     </section>
     <section class="plan-section">
-      <h3 class="plan-heading"><span>02</span>从交货日倒排</h3>
+      <h3 class="plan-heading"><span>02</span>从交货日倒排节点</h3>
+      <p class="plan-note">按本单实际情况直接点选截止日期，不自动套用固定周期。</p>
       <div class="plan-grid">
         ${dateInput('shipDue', '最晚发货', delivery)}
         <div class="plan-inspection">
-          <label class="plan-check"><input name="inspection" type="checkbox">第三方验货</label>
-          <div class="plan-skip">无需验货，包装后发货</div>
+          <label class="plan-check"><input name="inspection" type="checkbox">需要第三方验货</label>
+          <div class="plan-skip">无需验货，包装后直接发货</div>
           <div class="plan-inspect-date" hidden>${dateInput('inspectDue', '<span>最晚验货</span>', delivery, true)}</div>
         </div>
         ${dateInput('packDue', '最晚包装', delivery)}
@@ -76,24 +89,35 @@ export function planForm(order, people) {
       </div>
     </section>
     <section class="plan-section">
-      <h3 class="plan-heading"><span>03</span>物料单</h3>
-      <p class="plan-note">同一种料的多个规格共用一个截止日。默认由整单采购负责。</p>
-      <div class="plan-materials">${material(delivery)}</div>
-      <button type="button" class="plan-add">＋ 添加材料</button>
+      <h3 class="plan-heading"><span>03</span>实际用料单</h3>
+      <p class="plan-note">同一种料的多个规格共用一个截止日，默认交给整单采购，单项可切为排期人自办。</p>
+      <div class="plan-quick-chips" aria-label="快捷添加常用材料">
+        ${PRESET_MATERIALS.map((m) => `<button type="button" class="plan-chip" data-quick-mat="${escape(m)}">+ ${escape(m)}</button>`).join('')}
+      </div>
+      <div class="plan-materials">${material(delivery, order.material || '')}</div>
+      <button type="button" class="plan-add">＋ 添加材料行</button>
     </section>
     <section class="plan-section">
-      <h3 class="plan-heading"><span>04</span>Logo 工艺<small>选填</small></h3>
+      <h3 class="plan-heading"><span>04</span>Logo 工艺与外协<small>选填</small></h3>
+      <div class="plan-quick-chips" aria-label="快捷选择工艺与外协">
+        ${craftPairs
+          .map(
+            ([craft, vendor]) =>
+              `<button type="button" class="plan-chip" data-quick-craft="${escape(craft)}" data-quick-vendor="${escape(vendor)}">${escape(craft)}${vendor ? ' · ' + escape(vendor) : ''}</button>`,
+          )
+          .join('')}
+      </div>
       <label class="plan-field">工艺名称
-        <input name="logo" maxlength="40" placeholder="如 刺绣、丝印，无需加工可留空">
+        <input name="logo" maxlength="40" value="${escape(order.logoRequest && order.logoRequest !== '无' ? '' : '')}" placeholder="如 刺绣、丝印，无需加工可留空">
       </label>
       <div class="plan-grid plan-logo" hidden>
         <label class="plan-field">外协负责人
-          <input name="vendor" required maxlength="80" placeholder="填写外协负责人" disabled>
+          <input name="vendor" required maxlength="80" placeholder="填写外协工坊或负责人" disabled>
         </label>
         ${dateInput('logoDue', 'Logo 截止', delivery, true)}
       </div>
     </section>
-    <button class="btn primary plan-submit" type="submit">确认排期并派工</button>
+    <button class="btn accent plan-submit" type="submit">确认排期并派工</button>
   </div>`
 }
 
@@ -114,7 +138,6 @@ export function wirePlan(form) {
       get('logoDue').disabled =
         !get('logo').value.trim()
 
-    // Let dates be entered in any order. Never guess a fixed lead time.
     let latest = root.dataset.delivery
     for (const name of ['shipDue', 'inspectDue', 'packDue', 'lineDue']) {
       const input = get(name)
@@ -133,10 +156,34 @@ export function wirePlan(form) {
       remove.setAttribute('aria-label', '删除材料 ' + (i + 1))
     })
     add.disabled = rows.length >= 60
-    add.textContent = add.disabled ? '已添加 60 种材料' : '＋ 添加材料'
+    add.textContent = add.disabled ? '已添加 60 种材料' : '＋ 添加材料行'
   }
   root.addEventListener('input', (event) => {
     if (event.target.type === 'date' || ['logo', 'inspection'].includes(event.target.name)) refresh()
+  })
+  root.addEventListener('click', (event) => {
+    const matBtn = event.target.closest('[data-quick-mat]')
+    if (matBtn) {
+      const name = matBtn.dataset.quickMat
+      const rows = materials(list)
+      const emptyRow = rows.find((r) => !field(r, 'materialName').value.trim())
+      if (emptyRow) {
+        field(emptyRow, 'materialName').value = name
+        field(emptyRow, 'specs').focus()
+      } else if (rows.length < 60) {
+        list.insertAdjacentHTML('beforeend', material(root.dataset.delivery, name))
+        refresh()
+        field(list.lastElementChild, 'specs').focus()
+      }
+      return
+    }
+    const craftBtn = event.target.closest('[data-quick-craft]')
+    if (craftBtn) {
+      get('logo').value = craftBtn.dataset.quickCraft
+      refresh()
+      if (craftBtn.dataset.quickVendor) get('vendor').value = craftBtn.dataset.quickVendor
+      get('logoDue').focus()
+    }
   })
   add.addEventListener('click', () => {
     list.insertAdjacentHTML('beforeend', material(root.dataset.delivery))

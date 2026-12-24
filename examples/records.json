@@ -1,0 +1,114 @@
+{
+  "version": 2,
+  "syncedAt": "2026-12-24T02:00:00.000Z",
+  "pendingCount": 2,
+  "orders": [
+    {
+      "id": "record-001",
+      "kind": "bulk",
+      "status": "published",
+      "publicationRef": "confirmed-001",
+      "publishedDay": "2026-12-19",
+      "no": "B-26001",
+      "title": "雾蓝通勤托特包",
+      "customerName": "水杉商社示例",
+      "customerCode": "DEMO-SHOP",
+      "style": "T-01",
+      "qty": 500,
+      "color": "雾蓝",
+      "material": "帆布",
+      "size": "30 × 40 cm",
+      "logoRequest": "刺绣",
+      "salesId": "sales",
+      "plannerId": "planner",
+      "buyerId": "buyer",
+      "delivery": "2027-01-15",
+      "split": true,
+      "batchDetails": [
+        { "id": "b-01", "date": "2026-12-30", "qty": 200, "paymentStatus": "待收款" },
+        { "id": "b-02", "date": "2027-01-15", "qty": 300, "paymentStatus": "待定" }
+      ],
+      "tasks": [
+        { "id": "split", "due": "2026-12-20", "ownerId": "planner", "doneAt": "2026-12-20T01:00:00.000Z" },
+        { "id": "m0", "label": "帆布", "specs": ["雾蓝 150 cm", "雾蓝 180 cm"], "self": false, "ownerId": "buyer", "due": "2026-12-23", "active": true, "boughtAt": "2026-12-20T03:00:00.000Z", "problem": "第二种规格待补发" },
+        { "id": "m1", "label": "提手织带", "specs": ["米白 25 mm"], "self": true, "ownerId": "workshop", "procuredBy": "planner", "due": "2026-12-24", "active": true, "arrivedAt": "2026-12-24T01:00:00.000Z" },
+        { "id": "logo", "ownerId": "planner", "due": "2026-12-26", "vendor": "示例绣坊" },
+        { "id": "line", "ownerId": "workshop", "due": "2026-12-27" },
+        { "id": "pack", "ownerId": "workshop", "due": "2027-01-02" },
+        { "id": "inspect", "ownerId": "sales", "due": "2027-01-04" },
+        { "id": "ship", "ownerId": "sales", "due": "2027-01-12" }
+      ]
+    },
+    {
+      "id": "record-002",
+      "kind": "sample",
+      "status": "published",
+      "publicationRef": "confirmed-002",
+      "no": "S-26002",
+      "title": "白帆旅行袋",
+      "customerCode": "DEMO-SEA",
+      "qty": 2,
+      "round": 2,
+      "salesId": "sales2",
+      "plannerId": "planner",
+      "buyerId": "buyer2",
+      "delivery": "2026-12-30",
+      "tasks": [
+        { "id": "split", "ownerId": "planner", "doneAt": "2026-12-22T01:30:00.000Z" },
+        { "id": "m0", "label": "拉链", "specs": ["银灰 8 cm"], "self": false, "ownerId": "sample", "procuredBy": "buyer2", "active": true, "due": "2026-12-24", "arrivedAt": "2026-12-23T09:00:00.000Z" },
+        { "id": "line", "due": "2026-12-26", "ownerId": "sample" },
+        { "id": "ship", "due": "2026-12-29", "ownerId": "sales2" }
+      ]
+    },
+    {
+      "id": "record-003",
+      "kind": "bulk",
+      "status": "published",
+      "publicationRef": "confirmed-003",
+      "publishedDay": "2026-12-24",
+      "no": "B-26003",
+      "title": "城市双肩包",
+      "customerCode": "DEMO-SUN",
+      "qty": 800,
+      "salesId": "sales",
+      "plannerId": "planner",
+      "tasks": [
+        { "id": "split", "ownerId": "planner", "due": "2026-12-24", "active": true }
+      ]
+    },
+    {
+      "id": "record-004",
+      "kind": "bulk",
+      "status": "published",
+      "publicationRef": "confirmed-004",
+      "no": "B-26004",
+      "title": "晴沙水桶包",
+      "customerCode": "DEMO-SAND",
+      "qty": 300,
+      "producedQty": 230,
+      "salesId": "sales2",
+      "plannerId": "planner",
+      "buyerId": "buyer2",
+      "delivery": "2027-01-10",
+      "tasks": [
+        { "id": "line", "ownerId": "workshop", "active": true, "due": "2026-12-25" },
+        { "id": "pack", "ownerId": "workshop", "due": "2027-01-06" },
+        { "id": "ship", "ownerId": "sales2", "due": "2027-01-08" }
+      ]
+    },
+    {
+      "id": "record-005",
+      "kind": "sample",
+      "status": "published",
+      "publicationRef": "confirmed-005",
+      "no": "S-26005",
+      "title": "星晴化妆包",
+      "customerCode": "DEMO-SUN",
+      "salesId": "sales",
+      "plannerId": "planner",
+      "tasks": [
+        { "id": "ship", "ownerId": "sales", "active": true, "due": "2026-12-24" }
+      ]
+    }
+  ]
+}

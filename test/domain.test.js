@@ -383,3 +383,98 @@ test('客户查重、归属限制和版本冲突，改名后原有订单仍按�
   assert.equal(orders[0].customer, update.name)
   assert.equal(read('workshop').orders[0].customer, customer.code)
 })
+
+test('大货生产日报仅车间经办人可登记并累计产出，样品不可登记', () => {
+  const f = fixture()
+  const bulk = f.publish()
+  f.change('planner', bulk, plan)
+  assert.throws(() => f.change('sales', bulk, { type: 'daily_log', date: '2020-06-08', qty: 30 }), {
+    status: 403,
+  })
+  assert.throws(() => f.change('director', bulk, { type: 'daily_log', date: '2020-06-08', qty: 30 }), {
+    status: 403,
+  })
+  f.change('workshop', bulk, { type: 'daily_log', date: '2020-06-08', qty: 40, note: '前片完工' })
+  f.change('workshop', bulk, { type: 'daily_log', date: '2020-06-09', qty: 60, note: '整单下线' })
+  const viewDirector = f.read('director').orders[0]
+  assert.equal(viewDirector.producedQty, 100)
+  assert.equal(viewDirector.productionLogs.length, 2)
+  assert.equal(f.read('workshop').orders[0].producedQty, 100)
+  const sample = f.publish({ no: 'S-21', kind: 'sample' })
+  assert.throws(() => f.change('sample', sample, { type: 'daily_log', date: '2020-06-08', qty: 1 }), {
+    status: 400,
+  })
+})
+
+test('样品寄出后可发起多轮改样并保留历史，改样进行中不可转大货', () => {
+  const f = fixture()
+  const sample = f.publish({ no: 'S-30', kind: 'sample' })
+  assert.throws(
+    () => f.change('sales', sample, { type: 'revise', reason: '未寄出', delivery: '2020-06-25', splitDue: '2020-06-05' }),
+    { status: 400 },
+  )
+  produce(f, sample, 'sample')
+  f.advance('sales', sample, 'ship')
+  f.change('sales', sample, {
+    type: 'revise',
+    reason: '底部改为 7.5 cm，内里白改黄',
+    delivery: '2020-06-28',
+    splitDue: '2020-06-06',
+  })
+  const revised = f.read('director').orders[0]
+  assert.equal(revised.round, 2)
+  assert.equal(revised.revisions.length, 1)
+  assert.equal(revised.stage, '拆料排期')
+  assert.throws(
+    () => f.act('sales', { ...draft, no: 'B-30', sampleId: sample.id, approved: true, ordered: true }),
+    { status: 400 },
+  )
+})
+
+test('第三方验货不合格登记返工不顺延最晚发货日，且须重新合格才能发货', () => {
+  const f = fixture()
+  const o = f.publish()
+  produce(f, o, 'workshop', '2020-06-12')
+  const originalShipDue = f.read('director').orders[0].shipDue
+  assert.throws(() => f.change('workshop', o, { type: 'inspect_fail', message: '缝线歪斜' }), { status: 403 })
+  f.change('sales', o, { type: 'inspect_fail', message: '拉链头划痕' })
+  const afterFail = f.read('director').orders[0]
+  assert.equal(afterFail.shipDue, originalShipDue)
+  assert.match(afterFail.issue, /验货不合格返工：拉链头划痕/)
+  assert.equal(afterFail.tasks.find((t) => t.id === 'inspect').reworkCount, 1)
+  assert.throws(() => f.advance('sales', o, 'ship'), { status: 409 })
+  f.advance('sales', o, 'inspect', 'finish', { passed: true })
+  f.advance('sales', o, 'ship')
+  assert.equal(f.read('director').orders[0].stage, '已发货')
+})
+
+test('Logo外协名录仅管理可见，个人备忘严格按人隔离，流程建议仅负责人审批', () => {
+  const f = fixture()
+  const bulk = f.publish()
+  f.act('planner', { type: 'vendor', craft: '丝网印', name: '精印工坊', contact: '外部群', leadDays: 2 }, 'v1')
+  assert.throws(() => f.act('buyer', { type: 'vendor', craft: '烫印', name: '某厂' }), { status: 403 })
+  assert.equal(f.read('director').vendors.length, 1)
+  assert.equal(f.read('buyer').vendors.length, 0)
+  assert.equal(f.read('sales').vendors.length, 0)
+  assert.doesNotMatch(JSON.stringify(f.read('buyer')), /精印工坊/)
+
+  f.act('director', { type: 'memo', title: '核对寄样清单', dueDate: '2020-06-02', orderId: bulk.id }, 'm1')
+  assert.equal(f.read('director').memos.length, 1)
+  assert.equal(f.read('sales').memos.length, 0)
+  assert.throws(() => f.act('sales', { type: 'memo_toggle', id: 'm1', done: true }), { status: 403 })
+  assert.throws(() => f.act('sample', { type: 'memo', title: '偷看大货', orderId: bulk.id }), { status: 403 })
+  f.act('director', { type: 'memo_toggle', id: 'm1', done: true })
+  assert.equal(f.read('director').memos[0].done, true)
+  f.act('director', { type: 'memo_delete', id: 'm1' })
+  assert.equal(f.read('director').memos.length, 0)
+
+  f.act('buyer', { type: 'suggest', category: '提醒规则', content: '希望临期三天前提醒' }, 's1')
+  assert.equal(f.read('buyer').suggestions.length, 1)
+  assert.equal(f.read('sales').suggestions.length, 0)
+  assert.equal(f.read('director').suggestions.length, 1)
+  assert.throws(() => f.act('planner', { type: 'suggest_decide', id: 's1', status: 'approved' }), { status: 403 })
+  assert.throws(() => f.act('admin', { type: 'suggest_decide', id: 's1', status: 'approved' }), { status: 403 })
+  f.act('director', { type: 'suggest_decide', id: 's1', status: 'approved', decisionNote: '下周试行' })
+  assert.equal(f.read('buyer').suggestions[0].status, 'approved')
+  assert.equal(f.read('buyer').suggestions[0].decisionNote, '下周试行')
+})
