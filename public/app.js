@@ -126,7 +126,7 @@ function showBrief() {
   const pages = makeBrief({ today: data.today, orders: data.orders.filter((o) => o.status === 'published') })
   panel(
     '每日图片简报',
-    '<div class="notice">当前账号可见的全部正式订单。增量按今日新发布统计，不受页面筛选影响。仅用于预览和导出，未发送。</div><div id="brief"></div>',
+    '<div class="notice">统计全部可见订单，增量按今日新发布计算。未发送。</div><div id="brief"></div>',
   )
   pages.forEach((canvas, i) => {
     const a = document.createElement('a')

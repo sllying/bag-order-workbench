@@ -56,6 +56,11 @@ test('组合筛选、个人入口与简报只使用授权视图', () => {
 })
 
 test('受限预览需要口令，无角色切换，快照只读不展示提交动作', () => {
+  for (const s of [session, { ...session, demo: true, source: 'demo', users: demoUsers }]) {
+    const ui = loginForm(s) + accountForm(s) + mainPage(data, s, 'board', defaults(), false)
+    assert.doesNotMatch(ui, /受限预览|虚构|演示|独立库/)
+    assert.match(ui, /最近同步/)
+  }
   assert.match(loginForm(session), /type="password"/)
   assert.doesNotMatch(accountForm(session), /切换角色/)
   assert.doesNotMatch(detail(data.orders[0], data, { ...session, readOnly: true }), /data-go="remind"/)

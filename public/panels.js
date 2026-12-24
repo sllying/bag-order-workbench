@@ -20,9 +20,9 @@ export const submit = (text) => `<button class="btn primary" type="submit">${tex
 const note = (text) => `<div class="notice">${text}</div>`
 export function loginForm(s) {
   return `<div class="login"><div>${brand}<h1>登录订单工作台</h1>
-   <form id="login">${s.source === 'preview' ? note('受限预览，仅使用虚构数据。') : ''}${
+   <form id="login">${
      s.demo
-       ? `<label>演示角色<select name="id">${options(roleOptions(s.users))}</select></label>`
+       ? `<label>选择角色<select name="id">${options(roleOptions(s.users))}</select></label>`
        : '<label>账号<input name="id" required autocomplete="username"></label><label>口令<input type="password" name="password" autocomplete="current-password" required></label>'
    }
    <label class="inline"><input name="remember" type="checkbox">保持登录 7 天</label>
@@ -32,15 +32,10 @@ export function accountForm(s) {
   return `<div class="stack"><h3>${h(s.user.name)} · ${roles[s.user.role]}</h3>
     ${
       s.demo
-        ? `<form id="switch">${note('演示环境使用虚构订单。切换角色可核对各岗位权限。')}
-      <label>切换演示角色<select name="id">${options(roleOptions(s.users), s.user.id)}</select></label>${submit('切换角色')}</form>`
-        : note(
-            s.source === 'preview'
-              ? '受限预览，仅使用虚构数据。'
-              : s.readOnly
-                ? '当前数据源只读。'
-                : '当前使用独立业务库。',
-          )
+        ? `<form id="switch"><label>选择角色<select name="id">${options(roleOptions(s.users), s.user.id)}</select></label>${submit('切换角色')}</form>`
+        : s.readOnly
+          ? note('当前账号仅可查看。')
+          : ''
     }
     ${btn('logout', icon('out') + '退出登录')}</div>`
 }

@@ -58,7 +58,7 @@ function byMetric(o, id, today) {
 }
 
 export function mainPage(data, session, page, f, failed) {
-  const { user, readOnly, demo } = session
+  const { user, readOnly } = session
   const { orders, today } = data
   const edit = canEdit(user.role)
   const board = page === 'board',
@@ -91,13 +91,7 @@ export function mainPage(data, session, page, f, failed) {
   const newBtn = customers
     ? btn('customer', icon('plus') + '添加客户', 'btn primary')
     : btn('draft', icon('plus') + '添加订单', 'btn primary')
-  const preview = session.source === 'preview'
-  const sync =
-    (demo ? '演示库' : preview ? '虚构数据' : session.source === 'snapshot' ? '只读快照' : '独立库') +
-    ' · ' +
-    (failed ? '同步失败' : '最近同步') +
-    ' ' +
-    clock(data.syncedAt)
+  const sync = (failed ? '同步失败' : '最近同步') + ' ' + clock(data.syncedAt)
   const date = new Date(today + 'T12:00:00+08:00').toLocaleDateString('zh-CN', {
     timeZone: 'Asia/Shanghai',
     month: 'long',
@@ -105,7 +99,7 @@ export function mainPage(data, session, page, f, failed) {
     weekday: 'long',
   })
   return `<header><div class="wrap top">${brand}<nav>${nav}</nav>
-    <div class="profile">${demo ? '<span class="demo">演示模式</span>' : preview ? '<span class="demo">受限预览</span>' : readOnly ? '<span class="demo">只读</span>' : ''}
+    <div class="profile">${readOnly ? '<span class="read-only">只读</span>' : ''}
     ${btn('account', avatar(user.name) + '<span>' + h(user.name) + ' · ' + roles[user.role] + '</span>' + icon('down', 15), 'account', 'aria-label="账号与退出"')}</div>
     </div></header>
     <main class="wrap">

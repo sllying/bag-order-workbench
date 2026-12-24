@@ -279,7 +279,7 @@ nav em {
   margin-left: auto;
   gap: 18px;
 }
-.demo {
+.read-only {
   background: #273a59;
   color: #cfddfc;
   font-size: 12px;
